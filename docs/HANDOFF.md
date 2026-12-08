@@ -110,7 +110,23 @@ www redirect.
 - **Greeting:** `firstName()` in `lib/wrap.ts` skips prefixes such as "Md.",
   "Mohammad", "Mst." and titles, so "Md. Sabbir Howlader" gets "Hey Sabbir,".
 
+- **SEO (2026-12-08).** `app/robots.ts`, `app/sitemap.ts` (home only; profile
+  pages spread through shared links, and listing every username would be thin
+  pages), `app/manifest.ts`, favicons in `public/`, home share image
+  `public/og.png`, WebApplication JSON-LD on the home page, canonical URLs.
+  Search Console: Domain property `yearshipped.com` in Sabbir's Google account,
+  verified by a DNS TXT record on the Cloudflare zone (comment "Google Search
+  Console verification"; do not delete it), sitemap submitted, home page
+  indexing requested.
+- **Seylo cross-links:** seylo.chat header and "More from Seylo" footer link
+  here; this footer links Seylo, BlurChat and SDM.
+
 ## Gotchas found while building
+
+- `/robots.txt`, `/sitemap.xml`, `/favicon.ico` used to fall through to the
+  `[login]` route and return an HTML page with status 200. Metadata routes take
+  priority now, and `[login]` calls `notFound()` for anything that can't be a
+  GitHub username, so junk URLs get a real 404.
 
 - **Grid columns must be allowed to shrink.** A Tailwind `grid` with no
   `grid-cols-*` has an `auto` track sized by content, so one long repo name
