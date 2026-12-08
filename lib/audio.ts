@@ -203,9 +203,11 @@ export async function renderSoundtrack(cues: Cue[], sampleRate = 48000): Promise
   }
 
   const bassDur = BEAT / 2 - 0.03;
-  const bars = Math.ceil(total / BAR);
+  // The epsilon stops 7.2 / 1.8 = 4.000000000000001 adding an empty fifth bar.
+  const bars = Math.ceil(total / BAR - 1e-6);
   for (let b = 0; b < bars; b++) {
     const t = b * BAR;
+    if (total - t < 0.3) break; // too short for a chord
     const ci = b % 4;
     const chord = PROG[ci];
     const intro = sceneAt(t) === 0;

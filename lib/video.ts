@@ -1,24 +1,31 @@
 // Makes the story video in the visitor's own browser. No server, no cost.
-// Path 1: WebCodecs + mp4-muxer, faster than real time, real MP4.
-// Path 2 (older browsers): record the canvas in real time as WebM.
-// Both carry the soundtrack from ./audio, timed to the same scene cues.
+//
+// Paths, best first:
+//   1. WebCodecs video + WebCodecs audio, muxed to MP4. Faster than real time.
+//   2. No audio encoder (iPhones before iOS 26): record the canvas and the
+//      soundtrack together in real time with MediaRecorder. Slower, has sound.
+//   3. Neither can carry sound: a silent WebCodecs MP4, and we SAY so.
 
 import { ArrayBufferTarget, Muxer } from "mp4-muxer";
 import { renderSoundtrack, type Cue } from "./audio";
-import { buildScenes, drawFrame, H, W, type Assets } from "./scenes";
+import { buildScenes, drawFrame, H, W, type Assets, type Scene } from "./scenes";
 import type { Wrap } from "./wrap";
 
 const FPS = 30;
 const SCENE_SECONDS = 3.6; // two bars of the soundtrack
 const OUTRO_SECONDS = 4.5;
 const SAMPLE_RATE = 48000;
+const VIDEO_CODEC = "avc1.640028";
 
-export type VideoResult = { blob: Blob; ext: "mp4" | "webm" };
+export type Sound = "aac" | "opus" | "recorded" | "none";
+export type VideoResult = { blob: Blob; ext: "mp4" | "webm"; sound: Sound; path: "webcodecs" | "recorder" };
+export type Progress = (p: number, note?: string) => void;
 
 type Frames = { index: number; t: number }[];
+type Timeline = { scenes: Scene[]; frames: Frames; cues: Cue[] };
 
-function timeline(w: Wrap) {
-  const scenes = buildScenes(w);
+function timeline(w: Wrap, maxScenes = Infinity): Timeline {
+  const scenes = buildScenes(w).slice(0, maxScenes);
   const frames: Frames = [];
   const cues: Cue[] = [];
   scenes.forEach((s, index) => {
@@ -39,30 +46,68 @@ const tick = () =>
     channel.port2.postMessage(0);
   });
 
-export async function makeVideo(w: Wrap, assets: Assets, onProgress: (p: number) => void): Promise<VideoResult> {
+/**
+ * `unlocked` is an AudioContext created inside the click handler. iOS only
+ * lets audio run in a context started by a tap, and by the time this function
+ * has awaited anything the tap no longer counts. Only the recorder path uses it.
+ */
+export async function makeVideo(w: Wrap, assets: Assets, onProgress: Progress, unlocked?: AudioContext): Promise<VideoResult> {
+  return produce(timeline(w), w, assets, onProgress, unlocked);
+}
+
+/** A two-card clip (about 7 s), for the sound test page. */
+export async function makeTestClip(w: Wrap, assets: Assets, onProgress: Progress, unlocked?: AudioContext): Promise<VideoResult> {
+  return produce(timeline(w, 2), w, assets, onProgress, unlocked);
+}
+
+/** What this browser can do. Shown on the sound test page. */
+export async function capabilities() {
+  const out: Record<string, string | boolean> = {
+    VideoEncoder: "VideoEncoder" in window,
+    AudioEncoder: "AudioEncoder" in window,
+    MediaRecorder: "MediaRecorder" in window,
+    "canvas.captureStream": typeof HTMLCanvasElement.prototype.captureStream === "function",
+    OfflineAudioContext: "OfflineAudioContext" in window,
+  };
+  if ("VideoEncoder" in window) {
+    out["H.264 encode"] = !!(await VideoEncoder.isConfigSupported({ codec: VIDEO_CODEC, width: W, height: H, bitrate: 4_500_000, framerate: FPS }).catch(() => null))?.supported;
+  }
+  const a = await pickAudio();
+  out["audio encoder"] = a ? a.mux : "none";
+  out["recorder format"] = recorderType(true) ?? "none";
+  return out;
+}
+
+async function produce(tl: Timeline, w: Wrap, assets: Assets, onProgress: Progress, unlocked?: AudioContext): Promise<VideoResult> {
   const canvas = document.createElement("canvas");
   canvas.width = W;
   canvas.height = H;
   const ctx = canvas.getContext("2d", { alpha: false })!;
-  const { scenes, frames, cues } = timeline(w);
 
   // The soundtrack renders on the audio thread while the frames encode.
-  // A video without sound beats no video, so an audio failure is not fatal.
-  const audio = renderSoundtrack(cues, SAMPLE_RATE).catch((e) => {
-    console.warn("soundtrack failed, making a silent video", e);
+  const audioPromise = renderSoundtrack(tl.cues, SAMPLE_RATE).catch((e) => {
+    console.warn("soundtrack failed", e);
     return null;
   });
 
-  if ("VideoEncoder" in window) {
-    const codec = "avc1.640028";
-    const support = await VideoEncoder.isConfigSupported({ codec, width: W, height: H, bitrate: 4_500_000, framerate: FPS });
-    if (support.supported) return encodeMp4(ctx, canvas, scenes, frames, w, assets, codec, audio, onProgress);
-  }
-  return recordWebm(ctx, canvas, scenes, frames, w, assets, await audio, onProgress);
+  const videoOk =
+    "VideoEncoder" in window &&
+    !!(await VideoEncoder.isConfigSupported({ codec: VIDEO_CODEC, width: W, height: H, bitrate: 4_500_000, framerate: FPS }).catch(() => null))?.supported;
+  const audioCodec = await pickAudio();
+
+  if (videoOk && audioCodec) return encodeMp4(ctx, canvas, tl, w, assets, audioPromise, audioCodec, onProgress);
+
+  // No way to encode audio: record in real time if the recorder can carry it.
+  const audio = await audioPromise;
+  if (audio && recorderType(true)) return record(ctx, canvas, tl, w, assets, audio, onProgress, unlocked);
+  if (videoOk) return encodeMp4(ctx, canvas, tl, w, assets, Promise.resolve(null), null, onProgress);
+  return record(ctx, canvas, tl, w, assets, null, onProgress, unlocked);
 }
 
+type AudioPick = { mux: "aac" | "opus"; config: AudioEncoderConfig };
+
 /** AAC where the browser can encode it, else Opus (also valid inside MP4). */
-async function pickAudio() {
+async function pickAudio(): Promise<AudioPick | null> {
   if (!("AudioEncoder" in window)) return null;
   const options = [
     { codec: "mp4a.40.2", mux: "aac" as const },
@@ -71,7 +116,7 @@ async function pickAudio() {
   for (const o of options) {
     const config = { codec: o.codec, sampleRate: SAMPLE_RATE, numberOfChannels: 2, bitrate: 160_000 };
     try {
-      if ((await AudioEncoder.isConfigSupported(config)).supported) return { ...o, config };
+      if ((await AudioEncoder.isConfigSupported(config)).supported) return { mux: o.mux, config };
     } catch {
       // try the next one
     }
@@ -79,17 +124,22 @@ async function pickAudio() {
   return null;
 }
 
+// AAC-LC, 48 kHz, stereo: the 2-byte AudioSpecificConfig, written by us.
+// Safari's AudioEncoder has been reported to emit a wrong one, and players then
+// silently drop the audio track. Object type 2, frequency index 3, 2 channels.
+const AAC_LC_48K_STEREO = new Uint8Array([0x11, 0x90]);
+
 async function encodeMp4(
   ctx: CanvasRenderingContext2D,
   canvas: HTMLCanvasElement,
-  scenes: ReturnType<typeof buildScenes>,
-  frames: Frames,
+  tl: Timeline,
   w: Wrap,
   assets: Assets,
-  codec: string,
   audioPromise: Promise<AudioBuffer | null>,
-  onProgress: (p: number) => void,
+  a: AudioPick | null,
+  onProgress: Progress,
 ): Promise<VideoResult> {
+  const { scenes, frames } = tl;
   let failure: unknown = null;
 
   // 1. Video. Chunks are held until the soundtrack is ready, because the
@@ -99,7 +149,7 @@ async function encodeMp4(
     output: (chunk, meta) => videoChunks.push([chunk, meta]),
     error: (e) => (failure = e),
   });
-  encoder.configure({ codec, width: W, height: H, bitrate: 4_500_000, framerate: FPS });
+  encoder.configure({ codec: VIDEO_CODEC, width: W, height: H, bitrate: 4_500_000, framerate: FPS });
 
   for (let i = 0; i < frames.length; i++) {
     if (failure) throw failure;
@@ -125,18 +175,26 @@ async function encodeMp4(
   encoder.close();
 
   // 2. Audio.
-  const audio = await audioPromise;
-  const a = audio ? await pickAudio() : null;
+  const audio = a ? await audioPromise : null;
   const muxer = new Muxer({
     target: new ArrayBufferTarget(),
     video: { codec: "avc", width: W, height: H, frameRate: FPS },
-    ...(a ? { audio: { codec: a.mux, numberOfChannels: 2, sampleRate: SAMPLE_RATE } } : {}),
+    ...(a && audio ? { audio: { codec: a.mux, numberOfChannels: 2, sampleRate: SAMPLE_RATE } } : {}),
     fastStart: "in-memory",
   });
 
+  let audioChunks = 0;
   if (a && audio) {
     const enc = new AudioEncoder({
-      output: (chunk, meta) => muxer.addAudioChunk(chunk, meta),
+      output: (chunk, meta) => {
+        audioChunks++;
+        // For AAC, always hand the muxer a known-good decoder config.
+        const fixed: EncodedAudioChunkMetadata =
+          a.mux === "aac"
+            ? { decoderConfig: { codec: "mp4a.40.2", sampleRate: SAMPLE_RATE, numberOfChannels: 2, description: AAC_LC_48K_STEREO } }
+            : (meta ?? {});
+        muxer.addAudioChunk(chunk, fixed);
+      },
       error: (e) => (failure = e),
     });
     enc.configure(a.config);
@@ -168,44 +226,58 @@ async function encodeMp4(
   for (const [chunk, meta] of videoChunks) muxer.addVideoChunk(chunk, meta);
   muxer.finalize();
   onProgress(1);
-  return { blob: new Blob([muxer.target.buffer], { type: "video/mp4" }), ext: "mp4" };
+  return {
+    blob: new Blob([muxer.target.buffer], { type: "video/mp4" }),
+    ext: "mp4",
+    sound: a && audioChunks > 0 ? a.mux : "none",
+    path: "webcodecs",
+  };
 }
 
-async function recordWebm(
+function recorderType(withAudio: boolean) {
+  if (typeof MediaRecorder === "undefined") return null;
+  const types = withAudio
+    ? ["video/mp4;codecs=avc1.42E01E,mp4a.40.2", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"]
+    : ["video/mp4", "video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"];
+  return types.find((t) => MediaRecorder.isTypeSupported(t)) ?? null;
+}
+
+async function record(
   ctx: CanvasRenderingContext2D,
   canvas: HTMLCanvasElement,
-  scenes: ReturnType<typeof buildScenes>,
-  frames: Frames,
+  tl: Timeline,
   w: Wrap,
   assets: Assets,
   audio: AudioBuffer | null,
-  onProgress: (p: number) => void,
+  onProgress: Progress,
+  unlocked?: AudioContext,
 ): Promise<VideoResult> {
+  const { scenes, frames } = tl;
+  const type = recorderType(!!audio);
+  if (!type) throw new Error("This browser can't make videos. Try Chrome, Edge or Safari.");
   const stream = canvas.captureStream(FPS);
 
   // Play the soundtrack into the recording (not the speakers) in real time.
-  let player: { ac: AudioContext; src: AudioBufferSourceNode } | null = null;
+  let player: { ac: AudioContext; src: AudioBufferSourceNode; own: boolean } | null = null;
   if (audio) {
-    const ac = new AudioContext({ sampleRate: SAMPLE_RATE });
+    const own = !unlocked;
+    const ac = unlocked ?? new AudioContext();
     const dest = ac.createMediaStreamDestination();
     const src = ac.createBufferSource();
-    src.buffer = audio;
+    src.buffer = audio; // resampled by the context if its rate differs
     src.connect(dest);
     for (const t of dest.stream.getAudioTracks()) stream.addTrack(t);
-    player = { ac, src };
+    player = { ac, src, own };
+    // resume() never settles if the browser refuses to start audio (no tap),
+    // so give it a second rather than hang the whole video.
+    await Promise.race([ac.resume().catch(() => null), new Promise((r) => setTimeout(r, 1000))]);
   }
 
-  const types = audio
-    ? ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"]
-    : ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"];
-  const type = types.find((t) => MediaRecorder.isTypeSupported(t));
-  if (!type) throw new Error("This browser can't make videos. Try Chrome, Edge or Safari.");
   const rec = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 4_500_000, audioBitsPerSecond: 160_000 });
   const chunks: Blob[] = [];
   rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
   const done = new Promise<void>((r) => (rec.onstop = () => r()));
 
-  if (player) await player.ac.resume();
   rec.start(250);
   player?.src.start();
   const start = performance.now();
@@ -213,7 +285,7 @@ async function recordWebm(
     const step = () => {
       const i = Math.min(frames.length - 1, Math.floor(((performance.now() - start) / 1000) * FPS));
       drawFrame(ctx, scenes, frames[i].index, frames[i].t, w, assets);
-      onProgress(0.05 + 0.95 * (i / frames.length));
+      onProgress(i / frames.length, "Recording in real time. Keep this page open.");
       if (i >= frames.length - 1) return resolve();
       requestAnimationFrame(step);
     };
@@ -221,7 +293,13 @@ async function recordWebm(
   });
   rec.stop();
   await done;
-  await player?.ac.close();
+  if (player?.own) await player.ac.close();
   onProgress(1);
-  return { blob: new Blob(chunks, { type: "video/webm" }), ext: "webm" };
+  const mp4 = type.startsWith("video/mp4");
+  return {
+    blob: new Blob(chunks, { type: mp4 ? "video/mp4" : "video/webm" }),
+    ext: mp4 ? "mp4" : "webm",
+    sound: audio && player?.ac.state === "running" ? "recorded" : "none",
+    path: "recorder",
+  };
 }

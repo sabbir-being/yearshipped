@@ -34,22 +34,32 @@ async function deliver(blob: Blob, name: string) {
 }
 
 export default function ShareActions({ wrap, avatarSrc, pageUrl, ogUrl }: Props) {
-  const [video, setVideo] = useState<{ state: "idle" | "working" | "done" | "error"; p: number; msg?: string }>({ state: "idle", p: 0 });
+  const [video, setVideo] = useState<{ state: "idle" | "working" | "done" | "error"; p: number; msg?: string; note?: string }>({ state: "idle", p: 0 });
   const [copied, setCopied] = useState(false);
   const [busyImg, setBusyImg] = useState(false);
   const base = `yearshipped-${wrap.login}-${wrap.year}`;
   const shareText = `Here's what I shipped in ${wrap.year}: ${wrap.total.toLocaleString("en-US")} contributions.`;
 
   async function makeVideo() {
+    // Created during the tap, before any await: iOS only lets audio run in a
+    // context a tap started. Only the real-time recording fallback uses it.
+    const unlocked = typeof AudioContext !== "undefined" ? new AudioContext() : undefined;
+    unlocked?.resume().catch(() => null);
     setVideo({ state: "working", p: 0 });
     try {
       const [{ makeVideo }, avatar] = await Promise.all([import("@/lib/video"), loadImage(avatarSrc), loadFonts()]);
-      const { blob, ext } = await makeVideo(wrap, { avatar }, (p) => setVideo({ state: "working", p }));
-      setVideo({ state: "done", p: 1 });
+      const { blob, ext, sound } = await makeVideo(wrap, { avatar }, (p, note) => setVideo({ state: "working", p, note }), unlocked);
+      setVideo({
+        state: "done",
+        p: 1,
+        note: sound === "none" ? "This browser couldn't add the music, so the video is silent. Chrome or Edge on a computer can." : undefined,
+      });
       await deliver(blob, `${base}.${ext}`);
     } catch (e) {
       console.error(e);
       setVideo({ state: "error", p: 0, msg: (e as Error).message || "The video couldn't be made in this browser." });
+    } finally {
+      unlocked?.close().catch(() => null);
     }
   }
 
@@ -96,7 +106,7 @@ export default function ShareActions({ wrap, avatarSrc, pageUrl, ogUrl }: Props)
             {video.state === "working" ? `Making your video... ${Math.round(video.p * 100)}%` : video.state === "done" ? "Video saved. Make it again" : "Make my video"}
           </span>
           <span className="block text-xs font-normal text-white/55">
-            {video.state === "error" ? video.msg : "Vertical, about 30 seconds, with music. Made right here in your browser."}
+            {video.state === "error" ? video.msg : (video.note ?? "Vertical, about 30 seconds, with music. Made right here in your browser.")}
           </span>
           {video.state === "working" && (
             <span className="mt-2 block h-1 overflow-hidden rounded-full bg-white/10">

@@ -84,6 +84,16 @@ www redirect.
 
 ## Gotchas found while building
 
+- **iPhone videos were silent (fixed 2026-12-08).** Safari's AudioEncoder
+  (iOS 26+) hands back a whole 39-byte ES descriptor as the AAC "description"
+  instead of the 2-byte AudioSpecificConfig. mp4-muxer wrapped it again, so
+  players read "22050 Hz, 0 channels" and dropped the track. The audio data was
+  fine: patching the header in Sabbir's own file made it play. `lib/video.ts`
+  now always writes `11 90` (AAC-LC, 48 kHz, stereo) itself. iPhones without
+  AudioEncoder (before iOS 26) record in real time with MediaRecorder instead,
+  using an AudioContext created inside the tap (`ShareActions.tsx`), and any
+  video that still ends up silent says so on the button.
+
 - GraphQL `organization(login:)` needs `read:org` even for public orgs, so it
   broke every lookup with the no-scope production token. Use
   `repositoryOwner(login:) { __typename }`, which needs no scope. Local dev
