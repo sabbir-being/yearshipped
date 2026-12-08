@@ -121,6 +121,21 @@ www redirect.
 - **Seylo cross-links:** seylo.chat header and "More from Seylo" footer link
   here; this footer links Seylo, BlurChat and SDM.
 
+- **Analytics (2026-12-08).** Two layers, no cookies:
+  1. Cloudflare Web Analytics (site tag 1a3a0f833f1d4081a548b8108dd67915,
+     beacon in `app/layout.tsx`): dashboard > Analytics & Logs > Web
+     Analytics > yearshipped.com. Ad blockers and Brave block it, so it
+     undercounts this audience.
+  2. Daily counters in D1 table `events (day, name, count)`, written by
+     `lib/events.ts`. Server-side: `view:home`, `view:profile`, `ref:<domain>`
+     (or `ref:direct`), `country:<CC>`, `lookup`, `lookup_new` (bots, link
+     previews and prefetches skipped). Browser, via `/api/event` (allowlist):
+     `music_on/off`, `image_saved|image_shared:<style.theme.size>`,
+     `video_made|video_silent:<vertical|square>`, `link_copied`,
+     `share_x`, `share_linkedin`. No IP, user agent or username stored.
+     Read them with:
+     `npx cf d1 query d163d1fc-7b84-464b-a7cc-ae9bf981d875 --sql "SELECT name, SUM(count) c FROM events GROUP BY name ORDER BY c DESC"`
+
 ## Gotchas found while building
 
 - `/robots.txt`, `/sitemap.xml`, `/favicon.ico` used to fall through to the
