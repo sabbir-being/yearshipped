@@ -33,7 +33,7 @@ const easeOut = (x: number) => 1 - Math.pow(1 - clamp01(x), 3);
 const seg = (t: number, a: number, b: number) => easeOut((t - a) / (b - a));
 
 // ---------- drawing helpers ----------
-type TextOpts = {
+export type TextOpts = {
   size: number;
   weight?: 400 | 500 | 600 | 700;
   font?: string;
@@ -44,7 +44,7 @@ type TextOpts = {
   track?: number;
 };
 
-function text(ctx: Ctx, s: string, x: number, y: number, o: TextOpts) {
+export function text(ctx: Ctx, s: string, x: number, y: number, o: TextOpts) {
   ctx.save();
   ctx.globalAlpha *= o.alpha ?? 1;
   ctx.font = `${o.weight ?? 400} ${o.size}px ${o.font ?? BODY}`;
@@ -56,7 +56,7 @@ function text(ctx: Ctx, s: string, x: number, y: number, o: TextOpts) {
   ctx.restore();
 }
 
-function fit(ctx: Ctx, s: string, max: number) {
+export function fit(ctx: Ctx, s: string, max: number) {
   if (ctx.measureText(s).width <= max) return s;
   let lo = 0;
   let hi = s.length;
@@ -68,7 +68,7 @@ function fit(ctx: Ctx, s: string, max: number) {
   return s.slice(0, lo) + "…";
 }
 
-function wrapLines(ctx: Ctx, s: string, max: number, font: string) {
+export function wrapLines(ctx: Ctx, s: string, max: number, font: string) {
   ctx.save();
   ctx.font = font;
   const words = s.split(" ");
@@ -96,12 +96,12 @@ function enter(ctx: Ctx, p: number, draw: () => void, dy = 40) {
   ctx.restore();
 }
 
-function rr(ctx: Ctx, x: number, y: number, w: number, h: number, r: number) {
+export function rr(ctx: Ctx, x: number, y: number, w: number, h: number, r: number) {
   ctx.beginPath();
   ctx.roundRect(x, y, w, Math.max(0, h), Math.min(r, Math.max(0, h) / 2, w / 2));
 }
 
-function readable(hex: string) {
+export function readable(hex: string) {
   // Some language colors are near-black; lift them so they read on dark.
   const m = /^#?([\da-f]{6})$/i.exec(hex);
   if (!m) return hex;
@@ -119,13 +119,13 @@ function readable(hex: string) {
   return `rgb(${r},${g},${b})`;
 }
 
-function withAlpha(hex: string, a: number) {
+export function withAlpha(hex: string, a: number) {
   const n = parseInt(hex.replace("#", ""), 16);
   return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
 }
 
 // ---------- shared frame ----------
-function backdrop(ctx: Ctx, s: Scene, t: number, seed: number) {
+export function backdrop(ctx: Ctx, s: Scene, t: number, seed: number) {
   ctx.fillStyle = s.bg;
   ctx.fillRect(0, 0, W, H);
 
@@ -183,7 +183,7 @@ function chrome(ctx: Ctx, w: Wrap) {
   text(ctx, "yearshipped.com", W - 90, H - 110, { size: 32, weight: 500, font: DISPLAY, color: MUTED, align: "right" });
 }
 
-function avatarCircle(ctx: Ctx, a: Assets, w: Wrap, cx: number, cy: number, r: number, accent: string) {
+export function avatarCircle(ctx: Ctx, a: Assets, w: Wrap, cx: number, cy: number, r: number, accent: string) {
   ctx.save();
   ctx.beginPath();
   ctx.arc(cx, cy, r, 0, Math.PI * 2);
@@ -242,7 +242,7 @@ function firstName(w: Wrap) {
 }
 
 // ---------- heatmap levels ----------
-function levels(days: number[]) {
+export function levels(days: number[]) {
   const nz = days.filter((d) => d > 0).sort((a, b) => a - b);
   const q = (p: number) => nz[Math.min(nz.length - 1, Math.floor(nz.length * p))] ?? 1;
   const q1 = q(0.25);
@@ -250,7 +250,7 @@ function levels(days: number[]) {
   const q3 = q(0.75);
   return (c: number) => (c <= 0 ? 0 : c <= q1 ? 1 : c <= q2 ? 2 : c <= q3 ? 3 : 4);
 }
-const LEVEL_ALPHA = [0, 0.3, 0.5, 0.75, 1];
+export const LEVEL_ALPHA = [0, 0.3, 0.5, 0.75, 1];
 
 // ---------- scenes ----------
 
@@ -553,7 +553,7 @@ const languages: Scene = {
   },
 };
 
-function drawStar(ctx: Ctx, cx: number, cy: number, r: number) {
+export function drawStar(ctx: Ctx, cx: number, cy: number, r: number) {
   ctx.beginPath();
   for (let i = 0; i < 10; i++) {
     const rad = i % 2 ? r * 0.45 : r;

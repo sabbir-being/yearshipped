@@ -51,7 +51,6 @@ export default async function YearPage({ params, searchParams }: Props) {
   const w = r.wrap;
   const avatarSrc = `/api/avatar/${w.login}?y=${w.year}`;
   const pageUrl = `${SITE}/${w.login}${w.year === currentYear() ? "" : `?year=${w.year}`}`;
-  const ogUrl = `/og/${w.login}?y=${w.year}&v=${Date.parse(w.generatedAt)}`;
   const years = [];
   for (let y = currentYear(); y >= Math.max(2008, w.joinedYear) && years.length < 5; y--) years.push(y);
 
@@ -196,7 +195,7 @@ export default async function YearPage({ params, searchParams }: Props) {
 
             <section className="rounded-3xl border border-white/10 bg-white/[0.03] p-6">
               <h2 className="mb-4 font-display text-xl font-bold">Share your year</h2>
-              <ShareActions wrap={w} avatarSrc={avatarSrc} pageUrl={pageUrl} ogUrl={ogUrl} />
+              <ShareActions wrap={w} avatarSrc={avatarSrc} pageUrl={pageUrl} />
             </section>
           </div>
 

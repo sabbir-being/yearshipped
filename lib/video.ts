@@ -8,7 +8,7 @@
 
 import { ArrayBufferTarget, Muxer } from "mp4-muxer";
 import { renderSoundtrack, type Cue } from "./audio";
-import { buildScenes, drawFrame, H, W, type Assets, type Scene } from "./scenes";
+import { backdrop, buildScenes, drawFrame, H, rr, W, type Assets, type Scene } from "./scenes";
 import type { Wrap } from "./wrap";
 
 const FPS = 30;
@@ -20,6 +20,8 @@ const VIDEO_CODEC = "avc1.640028";
 export type Sound = "aac" | "opus" | "recorded" | "none";
 export type VideoResult = { blob: Blob; ext: "mp4" | "webm"; sound: Sound; path: "webcodecs" | "recorder" };
 export type Progress = (p: number, note?: string) => void;
+export type VideoFormat = "vertical" | "square";
+type Paint = (index: number, t: number) => void;
 
 type Frames = { index: number; t: number }[];
 type Timeline = { scenes: Scene[]; frames: Frames; cues: Cue[] };
@@ -51,13 +53,13 @@ const tick = () =>
  * lets audio run in a context started by a tap, and by the time this function
  * has awaited anything the tap no longer counts. Only the recorder path uses it.
  */
-export async function makeVideo(w: Wrap, assets: Assets, onProgress: Progress, unlocked?: AudioContext): Promise<VideoResult> {
-  return produce(timeline(w), w, assets, onProgress, unlocked);
+export async function makeVideo(w: Wrap, assets: Assets, onProgress: Progress, unlocked?: AudioContext, format: VideoFormat = "vertical"): Promise<VideoResult> {
+  return produce(timeline(w), w, assets, onProgress, unlocked, format);
 }
 
 /** A two-card clip (about 7 s), for the sound test page. */
-export async function makeTestClip(w: Wrap, assets: Assets, onProgress: Progress, unlocked?: AudioContext): Promise<VideoResult> {
-  return produce(timeline(w, 2), w, assets, onProgress, unlocked);
+export async function makeTestClip(w: Wrap, assets: Assets, onProgress: Progress, unlocked?: AudioContext, format: VideoFormat = "vertical"): Promise<VideoResult> {
+  return produce(timeline(w, 2), w, assets, onProgress, unlocked, format);
 }
 
 /** What this browser can do. Shown on the sound test page. */
@@ -78,11 +80,53 @@ export async function capabilities() {
   return out;
 }
 
-async function produce(tl: Timeline, w: Wrap, assets: Assets, onProgress: Progress, unlocked?: AudioContext): Promise<VideoResult> {
+/**
+ * The frame painter. Vertical draws the story as is. Square draws the story
+ * card, then sets it in the middle of a square filled with that card's own
+ * background, so nine tall layouts don't have to be redesigned for 1:1.
+ */
+function painter(tl: Timeline, w: Wrap, assets: Assets, format: VideoFormat) {
   const canvas = document.createElement("canvas");
-  canvas.width = W;
-  canvas.height = H;
   const ctx = canvas.getContext("2d", { alpha: false })!;
+  if (format === "vertical") {
+    canvas.width = W;
+    canvas.height = H;
+    return { canvas, ctx, paint: ((i, t) => drawFrame(ctx, tl.scenes, i, t, w, assets)) as Paint };
+  }
+  const S = 1080;
+  canvas.width = S;
+  canvas.height = S;
+  const story = document.createElement("canvas");
+  story.width = W;
+  story.height = H;
+  const sctx = story.getContext("2d", { alpha: false })!;
+  const m = 44;
+  const h = S - 2 * m;
+  const sw = (h * W) / H;
+  const x = (S - sw) / 2;
+  const paint: Paint = (i, t) => {
+    drawFrame(sctx, tl.scenes, i, t, w, assets);
+    ctx.save();
+    backdrop(ctx, tl.scenes[i], t, i + 3); // same colours as the card, offset dots
+    ctx.fillStyle = "rgba(0,0,0,0.22)";
+    ctx.fillRect(0, 0, S, S);
+    ctx.shadowColor = "rgba(0,0,0,0.5)";
+    ctx.shadowBlur = 48;
+    ctx.shadowOffsetY = 16;
+    rr(ctx, x, m, sw, h, 30);
+    ctx.fillStyle = tl.scenes[i].bg;
+    ctx.fill();
+    ctx.shadowColor = "transparent";
+    ctx.clip();
+    ctx.drawImage(story, x, m, sw, h);
+    ctx.restore();
+  };
+  return { canvas, ctx, paint };
+}
+
+async function produce(tl: Timeline, w: Wrap, assets: Assets, onProgress: Progress, unlocked?: AudioContext, format: VideoFormat = "vertical"): Promise<VideoResult> {
+  const { canvas, ctx, paint } = painter(tl, w, assets, format);
+  const dims = { width: canvas.width, height: canvas.height };
 
   // The soundtrack renders on the audio thread while the frames encode.
   const audioPromise = renderSoundtrack(tl.cues, SAMPLE_RATE).catch((e) => {
@@ -92,16 +136,16 @@ async function produce(tl: Timeline, w: Wrap, assets: Assets, onProgress: Progre
 
   const videoOk =
     "VideoEncoder" in window &&
-    !!(await VideoEncoder.isConfigSupported({ codec: VIDEO_CODEC, width: W, height: H, bitrate: 4_500_000, framerate: FPS }).catch(() => null))?.supported;
+    !!(await VideoEncoder.isConfigSupported({ codec: VIDEO_CODEC, ...dims, bitrate: 4_500_000, framerate: FPS }).catch(() => null))?.supported;
   const audioCodec = await pickAudio();
 
-  if (videoOk && audioCodec) return encodeMp4(ctx, canvas, tl, w, assets, audioPromise, audioCodec, onProgress);
+  if (videoOk && audioCodec) return encodeMp4(ctx, canvas, tl, paint, audioPromise, audioCodec, onProgress);
 
   // No way to encode audio: record in real time if the recorder can carry it.
   const audio = await audioPromise;
-  if (audio && recorderType(true)) return record(ctx, canvas, tl, w, assets, audio, onProgress, unlocked);
-  if (videoOk) return encodeMp4(ctx, canvas, tl, w, assets, Promise.resolve(null), null, onProgress);
-  return record(ctx, canvas, tl, w, assets, null, onProgress, unlocked);
+  if (audio && recorderType(true)) return record(ctx, canvas, tl, paint, audio, onProgress, unlocked);
+  if (videoOk) return encodeMp4(ctx, canvas, tl, paint, Promise.resolve(null), null, onProgress);
+  return record(ctx, canvas, tl, paint, null, onProgress, unlocked);
 }
 
 type AudioPick = { mux: "aac" | "opus"; config: AudioEncoderConfig };
@@ -130,16 +174,17 @@ async function pickAudio(): Promise<AudioPick | null> {
 const AAC_LC_48K_STEREO = new Uint8Array([0x11, 0x90]);
 
 async function encodeMp4(
-  ctx: CanvasRenderingContext2D,
+  _ctx: CanvasRenderingContext2D,
   canvas: HTMLCanvasElement,
   tl: Timeline,
-  w: Wrap,
-  assets: Assets,
+  paint: Paint,
   audioPromise: Promise<AudioBuffer | null>,
   a: AudioPick | null,
   onProgress: Progress,
 ): Promise<VideoResult> {
-  const { scenes, frames } = tl;
+  const { frames } = tl;
+  const VW = canvas.width;
+  const VH = canvas.height;
   let failure: unknown = null;
 
   // 1. Video. Chunks are held until the soundtrack is ready, because the
@@ -149,12 +194,12 @@ async function encodeMp4(
     output: (chunk, meta) => videoChunks.push([chunk, meta]),
     error: (e) => (failure = e),
   });
-  encoder.configure({ codec: VIDEO_CODEC, width: W, height: H, bitrate: 4_500_000, framerate: FPS });
+  encoder.configure({ codec: VIDEO_CODEC, width: VW, height: VH, bitrate: 4_500_000, framerate: FPS });
 
   for (let i = 0; i < frames.length; i++) {
     if (failure) throw failure;
     const { index, t } = frames[i];
-    drawFrame(ctx, scenes, index, t, w, assets);
+    paint(index, t);
     const frame = new VideoFrame(canvas, { timestamp: Math.round((i * 1e6) / FPS), duration: Math.round(1e6 / FPS) });
     encoder.encode(frame, { keyFrame: i % (FPS * 2) === 0 });
     frame.close();
@@ -178,7 +223,7 @@ async function encodeMp4(
   const audio = a ? await audioPromise : null;
   const muxer = new Muxer({
     target: new ArrayBufferTarget(),
-    video: { codec: "avc", width: W, height: H, frameRate: FPS },
+    video: { codec: "avc", width: VW, height: VH, frameRate: FPS },
     ...(a && audio ? { audio: { codec: a.mux, numberOfChannels: 2, sampleRate: SAMPLE_RATE } } : {}),
     fastStart: "in-memory",
   });
@@ -243,16 +288,15 @@ function recorderType(withAudio: boolean) {
 }
 
 async function record(
-  ctx: CanvasRenderingContext2D,
+  _ctx: CanvasRenderingContext2D,
   canvas: HTMLCanvasElement,
   tl: Timeline,
-  w: Wrap,
-  assets: Assets,
+  paint: Paint,
   audio: AudioBuffer | null,
   onProgress: Progress,
   unlocked?: AudioContext,
 ): Promise<VideoResult> {
-  const { scenes, frames } = tl;
+  const { frames } = tl;
   const type = recorderType(!!audio);
   if (!type) throw new Error("This browser can't make videos. Try Chrome, Edge or Safari.");
   const stream = canvas.captureStream(FPS);
@@ -284,7 +328,7 @@ async function record(
   await new Promise<void>((resolve) => {
     const step = () => {
       const i = Math.min(frames.length - 1, Math.floor(((performance.now() - start) / 1000) * FPS));
-      drawFrame(ctx, scenes, frames[i].index, frames[i].t, w, assets);
+      paint(frames[i].index, frames[i].t);
       onProgress(i / frames.length, "Recording in real time. Keep this page open.");
       if (i >= frames.length - 1) return resolve();
       requestAnimationFrame(step);

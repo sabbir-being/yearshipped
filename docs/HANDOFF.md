@@ -92,6 +92,18 @@ www redirect.
   speaker button's "off" is remembered in localStorage (`ys-music`). The home
   page demo stays silent.
 
+- **Share kit (2026-12-08).** `lib/cards.ts` draws share cards: 4 styles
+  (Summary, Big number, Calendar, Stack) x 5 themes (Ink, Paper, Violet,
+  Coral, Ocean) x 4 sizes (Story 1080x1920, Portrait 1080x1350, Square
+  1080x1080, Wide 1200x630). Each style lays itself out per shape; nothing is
+  squashed. The preview canvas on the page IS the full-size PNG that gets
+  saved. Video comes as Vertical or Square; square sets the story card in the
+  middle of a 1080x1080 frame filled with that card's own background (the
+  nine story layouts are tall, so they are framed rather than redesigned).
+  Inspired by git-wrapped's summary card (pick layout + colours + save), our
+  own designs. Review every combination at `/lab/cards?theme=ink` or
+  `/lab/cards?size=portrait` (dev only, 404 in production).
+
 ## Gotchas found while building
 
 - **iPhone videos were silent (fixed 2026-12-08).** Safari's AudioEncoder
