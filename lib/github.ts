@@ -43,7 +43,8 @@ const QUERY = /* GraphQL */ `
         }
       }
     }
-    organization(login: $login) { login }
+    # Needs no token scope (organization(...) needs read:org).
+    repositoryOwner(login: $login) { __typename }
   }
 `;
 
@@ -96,7 +97,7 @@ export async function fetchWrap(login: string, year: number, token: string): Pro
   if (!res.ok) throw new LookupError("upstream", `GitHub answered ${res.status}.`);
 
   const body = (await res.json()) as {
-    data?: { user: GqlUser | null; organization: { login: string } | null };
+    data?: { user: GqlUser | null; repositoryOwner: { __typename: string } | null };
     errors?: { type?: string; message: string }[];
   };
 
@@ -107,7 +108,7 @@ export async function fetchWrap(login: string, year: number, token: string): Pro
 
   const user = body.data?.user;
   if (!user) {
-    if (body.data?.organization) {
+    if (body.data?.repositoryOwner?.__typename === "Organization") {
       throw new LookupError("organization", "That's an organization. YearShipped is for people.");
     }
     if (errs.length) throw new LookupError("upstream", errs[0].message);
