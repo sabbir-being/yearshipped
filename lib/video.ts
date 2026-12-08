@@ -108,8 +108,13 @@ async function encodeMp4(
     const frame = new VideoFrame(canvas, { timestamp: Math.round((i * 1e6) / FPS), duration: Math.round(1e6 / FPS) });
     encoder.encode(frame, { keyFrame: i % (FPS * 2) === 0 });
     frame.close();
-    // Keep the encoder queue short and let the page breathe.
-    if (encoder.encodeQueueSize > 8) await tick();
+    // Wait for the encoder whenever it falls behind. Drawing is far faster
+    // than encoding (Edge encodes ~70 fps at this size), so without this the
+    // frames pile up in memory and the progress bar lies.
+    while (encoder.encodeQueueSize > 4) {
+      if ("ondequeue" in encoder) await new Promise((r) => encoder.addEventListener("dequeue", r, { once: true }));
+      else await tick();
+    }
     if (i % 10 === 0) {
       onProgress(0.92 * (i / frames.length));
       await tick();

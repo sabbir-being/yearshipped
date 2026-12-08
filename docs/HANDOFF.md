@@ -25,8 +25,6 @@ Still open:
    deploy by hand: `GITHUB_SHA=$(git rev-parse HEAD) npx vite build && npx cf deploy --prebuilt`.
    The Worker keeps its secret across deploys, so no secrets file is needed.
 2. R2 lifecycle rule: delete `og/` objects older than 30 days.
-3. **Video soundtrack (2026-12-08): committed, NOT deployed.** Waiting for
-   Sabbir to listen to a sample and approve.
 
 ## Deploys
 
@@ -92,9 +90,17 @@ www redirect.
   now uses the same no-scope token so this can't be masked again.
 - `grep -q` in a `set -o pipefail` script: grep exits early, curl gets a broken
   pipe, and the pipeline "fails" on a page that is fine. Read the body first.
-- Creating every note's Web Audio nodes up front (~3000) made the offline
-  render take 24 s: idle filters still get processed. Nodes are now created
-  per 0.6 s window with `OfflineAudioContext.suspend()` (6.8 s, same output).
+- Soundtrack speed: building every note from oscillators and filters in one
+  graph (~3000 nodes) took 24 s; creating them per 0.6 s window with
+  `OfflineAudioContext.suspend()` got 7 s alone but ~20 s while sharing the
+  main thread with the video encoder (each window is a main-thread handoff).
+  Now each distinct sound (~25) is rendered once into a buffer and the song
+  plays buffers, one node per note, created per bar: 2.9 s in Edge, same mix.
+- The video encoder needs real back-pressure: wait on its `dequeue` event while
+  `encodeQueueSize > 4`. Edge's H.264 encoder does ~70 fps at 1080x1920;
+  without waiting, drawing ran ahead, frames piled up in memory, and the
+  progress bar sat at 91% for 20 s. A full video takes ~18 s in Edge, ~10 s in
+  Chromium/Electron.
 - Background tabs clamp `setTimeout` to 1 s, so yielding with it made the
   video take minutes if the visitor switched tabs. `lib/video.ts` yields with a
   `MessageChannel` instead: a full video with sound now takes about 10 s even
