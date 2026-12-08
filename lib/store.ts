@@ -39,7 +39,7 @@ function freshFor(year: number) {
   return year === currentYear() ? 6 * HOUR : 30 * 24 * HOUR;
 }
 
-export type Lookup = { ok: true; wrap: Wrap } | { ok: false; code: LookupError["code"] | "invalid"; message: string };
+export type Lookup = { ok: true; wrap: Wrap; fresh?: boolean } | { ok: false; code: LookupError["code"] | "invalid"; message: string };
 
 export async function getWrap(rawLogin: string, year: number, ip: string | null): Promise<Lookup> {
   const login = rawLogin.trim().replace(/^@/, "");
@@ -73,7 +73,7 @@ export async function getWrap(rawLogin: string, year: number, ip: string | null)
     )
       .bind(key, year, JSON.stringify(wrap), Date.now())
       .run();
-    return { ok: true, wrap };
+    return { ok: true, wrap, fresh: true };
   } catch (e) {
     // A stale year beats an error page.
     if (cached) return { ok: true, wrap: cached };

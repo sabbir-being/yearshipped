@@ -5,6 +5,7 @@ import { cardFileName, drawCard, SIZES, STYLES, THEMES, type CardSize, type Card
 import { loadFonts, loadImage } from "@/lib/scenes";
 import type { VideoFormat } from "@/lib/video";
 import type { Wrap } from "@/lib/wrap";
+import { track } from "@/lib/track";
 import { IconCheck, IconDownload, IconLink, IconLinkedIn, IconVideo, IconX } from "./icons";
 
 type Props = { wrap: Wrap; avatarSrc: string; pageUrl: string };
@@ -75,7 +76,9 @@ export default function ShareActions({ wrap, avatarSrc, pageUrl }: Props) {
     const c = preview.current;
     if (!c) return;
     const blob = await new Promise<Blob | null>((r) => c.toBlob(r, "image/png"));
-    if (blob) await deliver(blob, cardFileName(wrap, style, theme, size), share);
+    if (!blob) return;
+    track(share ? "image_shared" : "image_saved", `${style}.${theme}.${size}`);
+    await deliver(blob, cardFileName(wrap, style, theme, size), share);
   }
 
   async function makeVideo() {
@@ -87,6 +90,8 @@ export default function ShareActions({ wrap, avatarSrc, pageUrl }: Props) {
     try {
       const [{ makeVideo }, img] = await Promise.all([import("@/lib/video"), loadImage(avatarSrc), loadFonts()]);
       const { blob, ext, sound } = await makeVideo(wrap, { avatar: img }, (p, note) => setVideo({ state: "working", p, note }), unlocked, format);
+      track("video_made", format);
+      if (sound === "none") track("video_silent", format);
       setVideo({
         state: "done",
         p: 1,
@@ -103,6 +108,7 @@ export default function ShareActions({ wrap, avatarSrc, pageUrl }: Props) {
 
   async function copy() {
     await navigator.clipboard.writeText(pageUrl);
+    track("link_copied");
     setCopied(true);
     setTimeout(() => setCopied(false), 1800);
   }
@@ -218,11 +224,11 @@ export default function ShareActions({ wrap, avatarSrc, pageUrl }: Props) {
             {copied ? <IconCheck size={18} className="text-lime-300" /> : <IconLink size={18} />}
             {copied ? "Link copied" : "Copy link"}
           </button>
-          <a className={btn} href={`https://x.com/intent/post?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(pageUrl)}`} target="_blank" rel="noreferrer">
+          <a className={btn} href={`https://x.com/intent/post?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(pageUrl)}`} target="_blank" rel="noreferrer" onClick={() => track("share_x")}>
             <IconX size={16} />
             Post
           </a>
-          <a className={btn} href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(pageUrl)}`} target="_blank" rel="noreferrer">
+          <a className={btn} href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(pageUrl)}`} target="_blank" rel="noreferrer" onClick={() => track("share_linkedin")}>
             <IconLinkedIn size={16} />
             Share
           </a>

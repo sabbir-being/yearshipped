@@ -9,6 +9,7 @@ import ShareActions from "@/components/ShareActions";
 import StoryPlayer from "@/components/StoryPlayer";
 import UsernameForm from "@/components/UsernameForm";
 import { IconStar } from "@/components/icons";
+import { countEvent } from "@/lib/events";
 import { currentYear, getWrap, parseYear } from "@/lib/store";
 import { dayIndexToDate, fmt, formatDate, MONTHS, PERSONAS, WEEKDAYS, type Wrap } from "@/lib/wrap";
 
@@ -50,6 +51,8 @@ export default async function YearPage({ params, searchParams }: Props) {
   // Not a possible GitHub username (robots.txt, wp-login.php...): a real 404.
   if (!r.ok && r.code === "invalid") notFound();
   if (!r.ok) return <LookupFailed code={r.code} message={r.message} login={login} />;
+  // Counted here, in the page, so share-image and API fetches don't count.
+  await Promise.all([countEvent("lookup"), r.fresh ? countEvent("lookup_new") : null]);
 
   const w = r.wrap;
   const avatarSrc = `/api/avatar/${w.login}?y=${w.year}`;

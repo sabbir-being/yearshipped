@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { buildScenes, drawFrame, H, loadFonts, loadImage, W, type Assets } from "@/lib/scenes";
+import { track } from "@/lib/track";
 import type { Wrap } from "@/lib/wrap";
 
 type Props = {
@@ -33,7 +34,7 @@ export default function StoryPlayer({ wrap, avatarSrc, sceneMs = 6000, loop = fa
   // cards follow the music's clock and the two can never drift apart.
   const sec = sceneMs / 1000;
   const audioRef = useRef<HTMLAudioElement | null>(null);
-  const m = useRef({ want: false, src: "", silent: "", unlocked: false, pending: false });
+  const m = useRef({ want: false, src: "", silent: "", unlocked: false, pending: false, counted: false });
   const [musicState, setMusicState] = useState<MusicState>(music ? "loading" : "none");
   const musicLive = useRef(false); // the cards follow the audio clock
 
@@ -51,6 +52,10 @@ export default function StoryPlayer({ wrap, avatarSrc, sceneMs = 6000, loop = fa
     if (state.current.paused) return;
     a.play()
       .then(() => {
+        if (!musicLive.current && !m.current.counted) {
+          m.current.counted = true;
+          track("music_on");
+        }
         musicLive.current = true;
         m.current.unlocked = true;
         setMusicState("playing");
@@ -151,6 +156,7 @@ export default function StoryPlayer({ wrap, avatarSrc, sceneMs = 6000, loop = fa
     if (m.current.want) {
       m.current.want = false;
       localStorage.setItem(PREF, "off");
+      track("music_off");
       a.pause();
       musicLive.current = false;
       setMusicState("off");

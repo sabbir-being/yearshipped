@@ -101,6 +101,8 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             <span>&copy; {new Date().getFullYear()} Seylo</span>
           </div>
         </footer>
+        {/* Cloudflare Web Analytics: visitors, referrers, countries. No cookies. */}
+        <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "ff56d4eddda74a97935da05d8edd67d6"}' />
       </body>
     </html>
   );
