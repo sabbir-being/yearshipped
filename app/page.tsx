@@ -1,5 +1,26 @@
 export const dynamic = "force-dynamic";
 
+export const metadata = { alternates: { canonical: "/" } };
+
+// Tells search engines what this is: a free web app, made by Seylo.
+const JSON_LD = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebApplication",
+      name: "YearShipped",
+      url: "https://yearshipped.com/",
+      description: "Your GitHub year in review: contributions, streaks, top languages and repos as story cards, share images and a video with music.",
+      applicationCategory: "DeveloperApplication",
+      operatingSystem: "Any (web browser)",
+      offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+      publisher: { "@id": "https://seylo.chat/#org" },
+    },
+    { "@type": "Organization", "@id": "https://seylo.chat/#org", name: "Seylo", url: "https://seylo.chat" },
+    { "@type": "WebSite", name: "YearShipped", url: "https://yearshipped.com/" },
+  ],
+};
+
 import StoryPlayer from "@/components/StoryPlayer";
 import UsernameForm from "@/components/UsernameForm";
 import { IconBolt, IconCards, IconImage, IconLock, IconVideo } from "@/components/icons";
@@ -18,6 +39,7 @@ export default function Home() {
 
   return (
     <main className="mx-auto max-w-[1360px] px-6 lg:px-10">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD) }} />
       <section className="grid grid-cols-1 items-center gap-12 pt-6 lg:grid-cols-[minmax(0,1fr)_440px] lg:gap-20 lg:pt-10 xl:grid-cols-[minmax(0,1fr)_480px]">
         <div>
           <p className="mb-6 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3.5 py-1.5 text-sm font-medium text-white/70">

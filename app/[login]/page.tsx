@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { cache } from "react";
 import { PersonaBadge } from "@/components/Badge";
 import Heatmap from "@/components/Heatmap";
@@ -46,6 +47,8 @@ export default async function YearPage({ params, searchParams }: Props) {
   const year = parseYear((await searchParams).year);
   const r = await lookup(decodeURIComponent(login), year);
 
+  // Not a possible GitHub username (robots.txt, wp-login.php...): a real 404.
+  if (!r.ok && r.code === "invalid") notFound();
   if (!r.ok) return <LookupFailed code={r.code} message={r.message} login={login} />;
 
   const w = r.wrap;
