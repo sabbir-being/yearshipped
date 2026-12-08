@@ -6,17 +6,16 @@ and a public page at `/username`. A Seylo product. Domain: yearshipped.com
 
 ## Resume here
 
-Built and verified locally on 2026-12-08. **Not deployed, no GitHub remote yet.**
-Next, in order:
+Built and verified locally on 2026-12-08. Repo: `sabbir-being/yearshipped`
+(private, branch `main`, pushed 2026-12-08). **Not deployed.** Next, in order:
 
 1. Sabbir buys `yearshipped.com`.
-2. Create the GitHub repo and push.
-3. Cloudflare: create D1 `yearshipped` and R2 bucket `yearshipped-shares`
+2. Cloudflare: create D1 `yearshipped` and R2 bucket `yearshipped-shares`
    (names are in `cloudflare.config.ts`), set the `GITHUB_TOKEN` secret, deploy,
    attach the domain.
-4. Add the GitHub Actions push-to-deploy workflow (same pattern as the other
+3. Add the GitHub Actions push-to-deploy workflow (same pattern as the other
    Cloudflare repos).
-5. R2 lifecycle rule: delete `og/` objects older than 30 days (each data
+4. R2 lifecycle rule: delete `og/` objects older than 30 days (each data
    refresh writes a new key; old ones are never read again).
 
 ## Decisions and why
