@@ -82,6 +82,16 @@ www redirect.
   the WebM fallback records it live). An audio failure gives a silent video,
   never no video.
 
+- **Music on the page (2026-12-08).** The profile's story player plays the
+  same soundtrack (rendered in the browser at 32 kHz, played as a WAV through
+  an `<audio>` element so the iPhone silent switch doesn't mute it). Cards are
+  7.2 s there (four bars) and follow the audio clock while it plays, so skips,
+  back and pause move the music too. Browsers refuse sound without a tap, so it
+  tries to start on load (works when the visitor typed on our home page) and
+  otherwise starts on the first tap anywhere, showing "Tap for sound". The
+  speaker button's "off" is remembered in localStorage (`ys-music`). The home
+  page demo stays silent.
+
 ## Gotchas found while building
 
 - **iPhone videos were silent (fixed 2026-12-08).** Safari's AudioEncoder

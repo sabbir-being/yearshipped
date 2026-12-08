@@ -59,7 +59,7 @@ export default async function YearPage({ params, searchParams }: Props) {
     <main className="mx-auto max-w-[1360px] px-6 lg:px-10">
       <div className="grid gap-10 lg:grid-cols-[400px_1fr] xl:grid-cols-[430px_1fr] xl:gap-14">
         <div className="lg:sticky lg:top-6 lg:self-start">
-          <StoryPlayer key={`${w.login}-${w.year}`} wrap={w} avatarSrc={avatarSrc} className="mx-auto w-full max-w-[430px] lg:w-[min(100%,calc((100vh-110px)*0.5625))]" />
+          <StoryPlayer key={`${w.login}-${w.year}`} wrap={w} avatarSrc={avatarSrc} music sceneMs={7200} className="mx-auto w-full max-w-[430px] lg:w-[min(100%,calc((100vh-110px)*0.5625))]" />
           <p className="mt-3 text-center text-xs text-white/40">Tap the right side to skip, the left to go back. Hold to pause.</p>
         </div>
 
