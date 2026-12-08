@@ -6,6 +6,9 @@ export default defineConfig({
     entrypoint: "vinext/server/fetch-handler",
     compatibilityDate: "2026-12-08",
     compatibilityFlags: ["nodejs_compat"],
+    // www is served too, and proxy.ts sends it to the bare domain.
+    domains: ["yearshipped.com", "www.yearshipped.com"],
+    observability: { enabled: true },
     assets: {
       htmlHandling: "none",
       notFoundHandling: "none",
@@ -14,7 +17,7 @@ export default defineConfig({
     env: {
       ASSETS: bindings.assets(),
       // Each person's year, cached so repeat visits never touch GitHub.
-      DB: bindings.d1({ name: "yearshipped" }),
+      DB: bindings.d1({ name: "yearshipped", id: "d163d1fc-7b84-464b-a7cc-ae9bf981d875" }),
       // Rendered share images (the 1200x630 card), keyed by login/year.
       SHARES: bindings.r2({ name: "yearshipped-shares" }),
       // A GitHub token with NO scopes. It only reads public data.
