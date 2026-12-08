@@ -25,6 +25,8 @@ Still open:
    deploy by hand: `GITHUB_SHA=$(git rev-parse HEAD) npx vite build && npx cf deploy --prebuilt`.
    The Worker keeps its secret across deploys, so no secrets file is needed.
 2. R2 lifecycle rule: delete `og/` objects older than 30 days.
+3. **Video soundtrack (2026-12-08): committed, NOT deployed.** Waiting for
+   Sabbir to listen to a sample and approve.
 
 ## Deploys
 
@@ -73,6 +75,15 @@ www redirect.
 - **No hour-of-day stats.** GitHub's API returns commit times in UTC without
   the author's offset, so "night owl" would be wrong for most people.
 
+- **Video soundtrack is synthesized in code (`lib/audio.ts`)**, rendered with
+  an OfflineAudioContext: original music (Am F C G at 133.3 BPM, so a 3.6 s
+  card is exactly two bars) plus effects tied to the cards (whoosh on each
+  card change, ticks on the count-ups, bells on the shipping style, an impact
+  on the summary). No samples, nothing to license, nothing to host. It renders
+  while the frames encode, then goes in as AAC (Opus if AAC can't be encoded;
+  the WebM fallback records it live). An audio failure gives a silent video,
+  never no video.
+
 ## Gotchas found while building
 
 - GraphQL `organization(login:)` needs `read:org` even for public orgs, so it
@@ -81,6 +92,13 @@ www redirect.
   now uses the same no-scope token so this can't be masked again.
 - `grep -q` in a `set -o pipefail` script: grep exits early, curl gets a broken
   pipe, and the pipeline "fails" on a page that is fine. Read the body first.
+- Creating every note's Web Audio nodes up front (~3000) made the offline
+  render take 24 s: idle filters still get processed. Nodes are now created
+  per 0.6 s window with `OfflineAudioContext.suspend()` (6.8 s, same output).
+- Background tabs clamp `setTimeout` to 1 s, so yielding with it made the
+  video take minutes if the visitor switched tabs. `lib/video.ts` yields with a
+  `MessageChannel` instead: a full video with sound now takes about 10 s even
+  in a hidden tab.
 - This PC's DNS cached yearshipped.com as missing from before the purchase.
   Test with `curl --resolve yearshipped.com:443:104.21.40.164` until it clears.
 

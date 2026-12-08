@@ -96,7 +96,7 @@ export default function ShareActions({ wrap, avatarSrc, pageUrl, ogUrl }: Props)
             {video.state === "working" ? `Making your video... ${Math.round(video.p * 100)}%` : video.state === "done" ? "Video saved. Make it again" : "Make my video"}
           </span>
           <span className="block text-xs font-normal text-white/55">
-            {video.state === "error" ? video.msg : "Vertical, about 30 seconds. Made right here in your browser."}
+            {video.state === "error" ? video.msg : "Vertical, about 30 seconds, with music. Made right here in your browser."}
           </span>
           {video.state === "working" && (
             <span className="mt-2 block h-1 overflow-hidden rounded-full bg-white/10">
