@@ -21,12 +21,15 @@ const JSON_LD = {
   ],
 };
 
+import { headers } from "next/headers";
 import StoryPlayer from "@/components/StoryPlayer";
+import { countView } from "@/lib/events";
 import UsernameForm from "@/components/UsernameForm";
 import { IconBolt, IconCards, IconImage, IconLock, IconVideo } from "@/components/icons";
 import { demoWrap } from "@/lib/demo";
 
-export default function Home() {
+export default async function Home() {
+  await countView("home", await headers());
   const year = new Date().getUTCFullYear();
   const demo = demoWrap(year);
 
