@@ -46,14 +46,24 @@ export default function UsernameForm({ autoFocus = false, size = "lg" }: { autoF
           placeholder="GitHub username"
           value={value}
           onChange={(e) => setValue(e.target.value)}
-          className="min-w-0 flex-1 bg-transparent font-medium text-white placeholder:text-white/35 focus:outline-none"
+          className="w-0 min-w-0 flex-1 bg-transparent font-medium text-white placeholder:text-white/35 focus:outline-none"
         />
         <button
           type="submit"
           disabled={busy}
-          className="flex h-full items-center gap-2 rounded-xl bg-lime-300 px-5 font-semibold text-[#0A0B10] transition hover:bg-lime-200 disabled:opacity-70"
+          className="flex h-full shrink-0 items-center gap-2 rounded-xl bg-lime-300 px-4 font-semibold sm:px-5 text-[#0A0B10] transition hover:bg-lime-200 disabled:opacity-70"
         >
-          {busy ? "Loading your year..." : "Show my year"}
+          {busy ? (
+            <>
+              <span className="hidden sm:inline">Loading your year...</span>
+              <span className="sm:hidden">Loading...</span>
+            </>
+          ) : (
+            <>
+              <span className="hidden sm:inline">Show my year</span>
+              <span className="sm:hidden">Go</span>
+            </>
+          )}
           {!busy && <IconArrow size={18} />}
         </button>
       </div>

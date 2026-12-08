@@ -106,6 +106,13 @@ www redirect.
 
 ## Gotchas found while building
 
+- **Grid columns must be allowed to shrink.** A Tailwind `grid` with no
+  `grid-cols-*` has an `auto` track sized by content, so one long repo name
+  (with `truncate`!) widened the Languages and Top repositories cards past a
+  phone screen. Every grid here uses `grid-cols-1` (minmax(0,1fr)) and
+  `minmax(0,1fr)` in custom tracks. Inputs keep a built-in width too: the
+  username input is `w-0 flex-1`. All pages checked at 320 to 1920 px.
+
 - **iPhone videos were silent (fixed 2026-12-08).** Safari's AudioEncoder
   (iOS 26+) hands back a whole 39-byte ES descriptor as the AAC "description"
   instead of the 2-byte AudioSpecificConfig. mp4-muxer wrapped it again, so

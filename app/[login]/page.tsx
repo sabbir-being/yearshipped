@@ -56,7 +56,7 @@ export default async function YearPage({ params, searchParams }: Props) {
 
   return (
     <main className="mx-auto max-w-[1360px] px-6 lg:px-10">
-      <div className="grid gap-10 lg:grid-cols-[400px_1fr] xl:grid-cols-[430px_1fr] xl:gap-14">
+      <div className="grid grid-cols-1 gap-10 lg:grid-cols-[400px_minmax(0,1fr)] xl:grid-cols-[430px_minmax(0,1fr)] xl:gap-14">
         <div className="lg:sticky lg:top-6 lg:self-start">
           <StoryPlayer key={`${w.login}-${w.year}`} wrap={w} avatarSrc={avatarSrc} music sceneMs={7200} className="mx-auto w-full max-w-[430px] lg:w-[min(100%,calc((100vh-110px)*0.5625))]" />
           <p className="mt-3 text-center text-xs text-white/40">Tap the right side to skip, the left to go back. Hold to pause.</p>
@@ -114,7 +114,7 @@ export default async function YearPage({ params, searchParams }: Props) {
             <Breakdown w={w} />
           </section>
 
-          <div className="grid gap-6 xl:grid-cols-2">
+          <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
             <section className="rounded-3xl border border-white/10 bg-white/[0.03] p-6">
               <h2 className="mb-5 font-display text-xl font-bold">Languages</h2>
               {w.languages.length ? (
@@ -153,8 +153,9 @@ export default async function YearPage({ params, searchParams }: Props) {
                       >
                         <span className="w-5 font-display text-lg font-bold text-white/35">{i + 1}</span>
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate font-semibold">{r.name}</span>
-                          <span className="flex items-center gap-3 text-xs text-white/50">
+                          <span className="block truncate font-semibold" title={r.name}>{r.name.split("/")[1]}</span>
+                          <span className="flex min-w-0 items-center gap-3 text-xs text-white/50">
+                            <span className="truncate">{r.name.split("/")[0]}</span>
                             {r.language && (
                               <span className="flex items-center gap-1.5">
                                 <span className="h-2 w-2 rounded-full" style={{ background: r.languageColor ?? "#9AA4B2" }} />
@@ -183,7 +184,7 @@ export default async function YearPage({ params, searchParams }: Props) {
             </section>
           </div>
 
-          <div className="grid gap-6">
+          <div className="grid grid-cols-1 gap-6">
             <section className="flex items-center gap-5 rounded-3xl border border-white/10 bg-white/[0.03] p-6">
               <PersonaBadge id={w.persona} size={104} />
               <div>
@@ -201,7 +202,7 @@ export default async function YearPage({ params, searchParams }: Props) {
 
           <section className="flex flex-col gap-4 rounded-3xl border border-white/10 bg-white/[0.03] p-6 md:flex-row md:items-center">
             <h2 className="shrink-0 font-display text-xl font-bold md:w-48">Look up someone else</h2>
-            <div className="flex-1">
+            <div className="min-w-0 flex-1">
               <UsernameForm size="md" />
             </div>
           </section>
@@ -250,7 +251,7 @@ function LookupFailed({ code, message, login }: { code: string; message: string;
   const title =
     code === "not_found" ? "We couldn't find that person" : code === "organization" ? "That's an organization" : code === "invalid" ? "That doesn't look like a username" : "GitHub is busy";
   return (
-    <main className="mx-auto grid max-w-[1360px] gap-12 px-6 pt-10 lg:grid-cols-2 lg:px-10">
+    <main className="mx-auto grid max-w-[1360px] grid-cols-1 gap-12 px-6 pt-10 lg:grid-cols-2 lg:px-10">
       <div>
         <p className="font-display text-sm font-bold uppercase tracking-widest text-lime-300">@{decodeURIComponent(login).slice(0, 40)}</p>
         <h1 className="mt-3 font-display text-4xl font-bold tracking-tight sm:text-5xl">{title}</h1>

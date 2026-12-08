@@ -112,7 +112,7 @@ export default function ShareActions({ wrap, avatarSrc, pageUrl }: Props) {
     "flex items-center justify-center gap-2 rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm font-semibold text-white transition hover:border-white/25 hover:bg-white/[0.08] disabled:opacity-60";
 
   return (
-    <div className="grid gap-6 md:grid-cols-[minmax(0,300px)_1fr] xl:grid-cols-[minmax(0,340px)_1fr]">
+    <div className="grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,300px)_minmax(0,1fr)] xl:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">
       {/* Live preview, in a fixed box so switching sizes doesn't jump the page. */}
       <div className="flex h-[440px] items-center justify-center rounded-2xl bg-black/30 p-4 xl:h-[480px]">
         <canvas

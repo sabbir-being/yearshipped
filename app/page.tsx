@@ -18,7 +18,7 @@ export default function Home() {
 
   return (
     <main className="mx-auto max-w-[1360px] px-6 lg:px-10">
-      <section className="grid items-center gap-12 pt-6 lg:grid-cols-[1fr_440px] lg:gap-20 lg:pt-10 xl:grid-cols-[1fr_480px]">
+      <section className="grid grid-cols-1 items-center gap-12 pt-6 lg:grid-cols-[minmax(0,1fr)_440px] lg:gap-20 lg:pt-10 xl:grid-cols-[minmax(0,1fr)_480px]">
         <div>
           <p className="mb-6 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3.5 py-1.5 text-sm font-medium text-white/70">
             <IconBolt size={16} className="text-lime-300" />
@@ -43,7 +43,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="mt-28 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+      <section className="mt-28 grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
         {features.map((f) => (
           <div key={f.title} className="rounded-3xl border border-white/10 bg-white/[0.03] p-7">
             <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-lime-300/12 text-lime-300">{f.icon}</span>
