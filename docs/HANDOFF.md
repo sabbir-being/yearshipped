@@ -6,25 +6,25 @@ and a public page at `/username`. A Seylo product. Domain: yearshipped.com
 
 ## Resume here
 
-2026-12-08: `yearshipped.com` bought on Cloudflare Registrar (zone on Cloudflare
-nameservers). D1 `yearshipped` (id d163d1fc-7b84-464b-a7cc-ae9bf981d875, ENAM)
-and R2 `yearshipped-shares` (ENAM) created. Repo `sabbir-being/yearshipped`
-(private, `main`). Repo variable `CLOUDFLARE_ACCOUNT_ID` set.
+**LIVE at https://yearshipped.com since 2026-12-08** (apex + www, www 301s to
+apex). Deployed from the PC with `cf deploy --prebuilt`. All 8 checks in
+`scripts/check-live.sh` pass, and a real submit from the home form works in a
+browser with no console errors.
 
-**Not live yet.** The first deploy was refused by design: a new
-Worker can't be created without its required `GITHUB_TOKEN` secret. Waiting on
-Sabbir for two things:
+Resources: domain on Cloudflare Registrar; D1 `yearshipped`
+(d163d1fc-7b84-464b-a7cc-ae9bf981d875, ENAM); R2 `yearshipped-shares` (ENAM);
+Worker secret `GITHUB_TOKEN` = a classic GitHub token with NO scopes (Sabbir's,
+also in gitignored `.secrets.production` and `.env`). Repo
+`sabbir-being/yearshipped` (private, `main`), variable `CLOUDFLARE_ACCOUNT_ID` set.
 
-1. A classic GitHub token with NO scopes, written by him into
-   `.secrets.production` (gitignored) as `GITHUB_TOKEN=...`. Then run
-   `npx vite build` (if needed) and `npx cf deploy --prebuilt --secrets-file .secrets.production`.
-   The secret then lives on the Worker, so later deploys don't need the file.
-2. `gh secret set CLOUDFLARE_API_TOKEN --repo sabbir-being/yearshipped` with the
-   shared "GitHub deploys (all projects)" token. Only then push `main`, since a
-   push IS a deploy.
+Still open:
 
-After that: `bash scripts/check-live.sh` against the live site, and an R2
-lifecycle rule deleting `og/` objects older than 30 days.
+1. **Push-to-deploy is not active yet.** Repo secret `CLOUDFLARE_API_TOKEN` is
+   missing: Sabbir never stored the shared "GitHub deploys (all projects)"
+   token. Until it is set, the workflow skips the deploy with a warning, so
+   deploy by hand: `GITHUB_SHA=$(git rev-parse HEAD) npx vite build && npx cf deploy --prebuilt`.
+   The Worker keeps its secret across deploys, so no secrets file is needed.
+2. R2 lifecycle rule: delete `og/` objects older than 30 days.
 
 ## Deploys
 
@@ -74,6 +74,15 @@ www redirect.
   the author's offset, so "night owl" would be wrong for most people.
 
 ## Gotchas found while building
+
+- GraphQL `organization(login:)` needs `read:org` even for public orgs, so it
+  broke every lookup with the no-scope production token. Use
+  `repositoryOwner(login:) { __typename }`, which needs no scope. Local dev
+  now uses the same no-scope token so this can't be masked again.
+- `grep -q` in a `set -o pipefail` script: grep exits early, curl gets a broken
+  pipe, and the pipeline "fails" on a page that is fine. Read the body first.
+- This PC's DNS cached yearshipped.com as missing from before the purchase.
+  Test with `curl --resolve yearshipped.com:443:104.21.40.164` until it clears.
 
 - Satori: any `<div>` with more than one child, including mixed text like
   `@{login}, {year}`, needs `display: flex`. Use one template string instead.

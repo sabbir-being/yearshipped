@@ -25,17 +25,29 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      # Without the deploy token, skip with a warning instead of failing.
+      - name: Check the deploy token is set
+        id: gate
+        run: |
+          if [ -n "$CLOUDFLARE_API_TOKEN" ]; then echo "ready=true" >> "$GITHUB_OUTPUT"
+          else echo "::warning::CLOUDFLARE_API_TOKEN is not set on this repo, so nothing was deployed."; echo "ready=false" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.gate.outputs.ready == 'true'
+        uses: actions/checkout@v4
+      - if: steps.gate.outputs.ready == 'true'
+        uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: npm
-      - run: npm ci --no-audit --no-fund
+      - if: steps.gate.outputs.ready == 'true'
+        run: npm ci --no-audit --no-fund
       - name: Type check
+        if: steps.gate.outputs.ready == 'true'
         run: |
           npx cf workers types
           npx tsc --noEmit -p .
       - name: Build and deploy
+        if: steps.gate.outputs.ready == 'true'
         run: npx vinext-cloudflare deploy
       - name: Check the live site
+        if: steps.gate.outputs.ready == 'true'
         run: bash scripts/check-live.sh "${GITHUB_SHA:0:7}"

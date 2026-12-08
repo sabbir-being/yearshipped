@@ -19,7 +19,9 @@ check() { # name, expected, actual
 }
 
 check "home page" 200 "$(curl -s -o /dev/null -w '%{http_code}' "$BASE/")"
-has() { curl -s "$BASE$1" | grep -q -e "$2" && echo yes || echo no; }
+# Read the whole page first: grep -q quits early, curl then fails on a broken
+# pipe, and pipefail would report a page that is actually fine.
+has() { local body; body=$(curl -s "$BASE$1"); grep -q -e "$2" <<<"$body" && echo yes || echo no; }
 check "profile page renders a year" yes "$(has /torvalds 'Longest streak')"
 check "unknown user page" yes "$(has /zzqq-no-such-user-91x 'find that person')"
 check "wrap API" 200 "$(curl -s -o /dev/null -w '%{http_code}' "$BASE/api/wrap/torvalds")"
