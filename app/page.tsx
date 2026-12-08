@@ -11,8 +11,8 @@ export default function Home() {
 
   const features = [
     { icon: <IconCards size={22} />, title: "Story cards", body: "Your year as tap-through cards: totals, streaks, your power day, top languages and repos." },
-    { icon: <IconImage size={22} />, title: "Share images", body: "A post image for X and LinkedIn, and a tall one for stories. Ready the moment your page loads." },
-    { icon: <IconVideo size={22} />, title: "A video of your year", body: "A 30-second vertical video, made in your own browser. Nothing to upload, nothing to wait for." },
+    { icon: <IconImage size={22} />, title: "Share images", body: "Four card styles, five colour themes, and every size from stories to wide link posts. Preview it, then save." },
+    { icon: <IconVideo size={22} />, title: "A video of your year", body: "A 30-second video with music, vertical or square, made in your own browser. Nothing to upload." },
     { icon: <IconLock size={22} />, title: "Public data only", body: "No sign-in, no access to your account. Private repos are a count at most, never a name." },
   ];
 

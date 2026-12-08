@@ -1,7 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Mark } from "@/components/Badge";
+import { IconArrow } from "@/components/icons";
 import "./globals.css";
+
+const SEYLO = [
+  { name: "Seylo", line: "Private messaging and calls. Free, no ads.", href: "https://seylo.chat", logo: "/seylo/seylo.svg" },
+  { name: "BlurChat", line: "Blur your chats from the person next to you.", href: "https://seylo.chat/blurchat", logo: "/seylo/blurchat.svg" },
+  { name: "SDM", line: "Fast downloads for Windows and Android.", href: "https://seylo.chat/sdm", logo: "/seylo/sdm.svg" },
+];
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://yearshipped.com"),
@@ -24,15 +31,51 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           <span className="hidden text-sm text-white/45 sm:block">Your year in code</span>
         </header>
         {children}
-        <footer className="mx-auto mt-24 flex max-w-[1360px] flex-col gap-3 border-t border-white/10 px-6 py-8 text-sm text-white/45 sm:flex-row sm:items-center sm:justify-between lg:px-10">
-          <span>
-            A{" "}
-            <a href="https://seylo.chat" className="font-semibold text-white/70 hover:text-white">
-              Seylo
-            </a>{" "}
-            product. Not affiliated with GitHub.
-          </span>
-          <span>Public data only. The current year refreshes every 6 hours.</span>
+        <footer className="mx-auto mt-24 max-w-[1360px] border-t border-white/10 px-6 lg:px-10">
+          <div className="grid grid-cols-1 gap-8 py-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,2.4fr)] lg:gap-14">
+            <div>
+              <Link href="/" className="inline-flex items-center gap-2.5" aria-label="YearShipped home">
+                <Mark size={26} />
+                <span className="font-display text-base font-bold tracking-tight">YearShipped</span>
+              </Link>
+              <p className="mt-3 max-w-xs text-sm leading-relaxed text-white/50">
+                Your year in code from any GitHub username. Public data only, and the current year refreshes every 6 hours.
+              </p>
+            </div>
+            <nav aria-label="More from Seylo">
+              <h2 className="text-xs font-semibold uppercase tracking-wider text-white/45">More from Seylo</h2>
+              <ul className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+                {SEYLO.map((p) => (
+                  <li key={p.href}>
+                    <a
+                      href={p.href}
+                      className="group flex h-full items-start gap-3.5 rounded-2xl border border-white/10 bg-white/[0.03] p-4 transition hover:border-white/25 hover:bg-white/[0.06]"
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={p.logo} alt="" width={40} height={40} className="h-10 w-10 shrink-0 rounded-xl" />
+                      <span className="min-w-0">
+                        <span className="flex items-center gap-1.5 font-semibold text-white">
+                          {p.name}
+                          <IconArrow size={14} className="text-white/40 transition group-hover:translate-x-0.5 group-hover:text-white" />
+                        </span>
+                        <span className="mt-0.5 block text-sm leading-snug text-white/50">{p.line}</span>
+                      </span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          </div>
+          <div className="flex flex-col gap-2 border-t border-white/10 py-6 text-xs text-white/40 sm:flex-row sm:items-center sm:justify-between">
+            <span>
+              A{" "}
+              <a href="https://seylo.chat" className="font-semibold text-white/65 hover:text-white">
+                Seylo
+              </a>{" "}
+              product. Not affiliated with GitHub.
+            </span>
+            <span>&copy; {new Date().getFullYear()} Seylo</span>
+          </div>
         </footer>
       </body>
     </html>
