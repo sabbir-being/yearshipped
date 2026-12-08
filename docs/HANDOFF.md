@@ -6,17 +6,35 @@ and a public page at `/username`. A Seylo product. Domain: yearshipped.com
 
 ## Resume here
 
-Built and verified locally on 2026-12-08. Repo: `sabbir-being/yearshipped`
-(private, branch `main`, pushed 2026-12-08). **Not deployed.** Next, in order:
+2026-12-08: `yearshipped.com` bought on Cloudflare Registrar (zone on Cloudflare
+nameservers). D1 `yearshipped` (id d163d1fc-7b84-464b-a7cc-ae9bf981d875, ENAM)
+and R2 `yearshipped-shares` (ENAM) created. Repo `sabbir-being/yearshipped`
+(private, `main`). Repo variable `CLOUDFLARE_ACCOUNT_ID` set.
 
-1. Sabbir buys `yearshipped.com`.
-2. Cloudflare: create D1 `yearshipped` and R2 bucket `yearshipped-shares`
-   (names are in `cloudflare.config.ts`), set the `GITHUB_TOKEN` secret, deploy,
-   attach the domain.
-3. Add the GitHub Actions push-to-deploy workflow (same pattern as the other
-   Cloudflare repos).
-4. R2 lifecycle rule: delete `og/` objects older than 30 days (each data
-   refresh writes a new key; old ones are never read again).
+**Not live yet.** The first deploy was refused by design: a new
+Worker can't be created without its required `GITHUB_TOKEN` secret. Waiting on
+Sabbir for two things:
+
+1. A classic GitHub token with NO scopes, written by him into
+   `.secrets.production` (gitignored) as `GITHUB_TOKEN=...`. Then run
+   `npx vite build` (if needed) and `npx cf deploy --prebuilt --secrets-file .secrets.production`.
+   The secret then lives on the Worker, so later deploys don't need the file.
+2. `gh secret set CLOUDFLARE_API_TOKEN --repo sabbir-being/yearshipped` with the
+   shared "GitHub deploys (all projects)" token. Only then push `main`, since a
+   push IS a deploy.
+
+After that: `bash scripts/check-live.sh` against the live site, and an R2
+lifecycle rule deleting `og/` objects older than 30 days.
+
+## Deploys
+
+Push to `main` deploys (`.github/workflows/deploy.yml`): generate Worker types,
+type check, `vinext-cloudflare deploy`, then `scripts/check-live.sh <sha>`,
+which waits for `/api/version` to report the commit and then checks the home
+page, a profile, an unknown user, the wrap API, the share PNG, the avatar
+proxy, fonts and the www -> apex redirect. Custom domains (apex and www) are
+declared in `cloudflare.config.ts` and applied on deploy; `proxy.ts` does the
+www redirect.
 
 ## Decisions and why
 
