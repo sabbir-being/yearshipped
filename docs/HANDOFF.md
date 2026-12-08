@@ -24,7 +24,6 @@ Still open:
    token. Until it is set, the workflow skips the deploy with a warning, so
    deploy by hand: `GITHUB_SHA=$(git rev-parse HEAD) npx vite build && npx cf deploy --prebuilt`.
    The Worker keeps its secret across deploys, so no secrets file is needed.
-2. R2 lifecycle rule: delete `og/` objects older than 30 days.
 
 ## Deploys
 
@@ -103,6 +102,13 @@ www redirect.
   Inspired by git-wrapped's summary card (pick layout + colours + save), our
   own designs. Review every combination at `/lab/cards?theme=ink` or
   `/lab/cards?size=portrait` (dev only, 404 in production).
+
+- **Storage cleanup (2026-12-08):** R2 `yearshipped-shares` has a lifecycle
+  rule deleting `og/` objects 30 days after creation, next to Cloudflare's
+  default 7-day multipart-abort rule. `cf r2 buckets lifecycle replace`
+  replaces ALL rules, so always include the default one.
+- **Greeting:** `firstName()` in `lib/wrap.ts` skips prefixes such as "Md.",
+  "Mohammad", "Mst." and titles, so "Md. Sabbir Howlader" gets "Hey Sabbir,".
 
 ## Gotchas found while building
 

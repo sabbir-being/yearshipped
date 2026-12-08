@@ -3,7 +3,7 @@
 // the video all call these same functions.
 
 import { BADGES, HEX, MARK } from "./badges";
-import { fmt, formatDate, MONTHS, PERSONAS, WEEKDAYS, dayIndexToDate, type Wrap } from "./wrap";
+import { fmt, firstName, formatDate, MONTHS, PERSONAS, WEEKDAYS, dayIndexToDate, type Wrap } from "./wrap";
 
 export const W = 1080;
 export const H = 1920;
@@ -237,9 +237,6 @@ export function drawBadge(ctx: Ctx, id: Wrap["persona"], cx: number, cy: number,
   ctx.restore();
 }
 
-function firstName(w: Wrap) {
-  return (w.name?.split(/\s+/)[0] || w.login).slice(0, 22);
-}
 
 // ---------- heatmap levels ----------
 export function levels(days: number[]) {

@@ -155,3 +155,17 @@ export function pickPersona(w: Omit<Wrap, "persona">): PersonaId {
   if (w.activeDays >= 200) return "daily";
   return "steady";
 }
+
+// Words that open a name but aren't what anyone is called: "Md." (Mohammad),
+// "Mst.", "Sk." and titles. "Md. Sabbir Howlader" is greeted as "Sabbir".
+const NAME_PREFIXES = new Set([
+  "md", "mohammad", "muhammad", "mohammed", "muhammed", "mohamed", "mohd", "mst", "most", "sk", "sheikh", "shaikh",
+  "mr", "mrs", "ms", "dr", "prof", "engr", "sir",
+]);
+
+/** The name to greet someone by. */
+export function firstName(w: Pick<Wrap, "name" | "login">) {
+  const words = (w.name ?? "").trim().split(/\s+/).filter(Boolean);
+  const first = words.find((x) => !NAME_PREFIXES.has(x.toLowerCase().replace(/\.+$/, "")));
+  return (first ?? words[words.length - 1] ?? w.login).slice(0, 22);
+}
