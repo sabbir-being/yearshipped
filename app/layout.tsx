@@ -8,6 +8,7 @@ const SEYLO = [
   { name: "Seylo", line: "Private messaging and calls. Free, no ads.", href: "https://seylo.chat", logo: "/seylo/seylo.svg" },
   { name: "BlurChat", line: "Blur your chats from the person next to you.", href: "https://seylo.chat/blurchat", logo: "/seylo/blurchat.svg" },
   { name: "SDM", line: "Fast downloads for Windows and Android.", href: "https://seylo.chat/sdm", logo: "/seylo/sdm.svg" },
+  { name: "DebutDeck", line: "A daily launch board for what makers build.", href: "https://debutdeck.com", logo: "/seylo/debutdeck.svg" },
 ];
 
 export const metadata: Metadata = {
@@ -68,7 +69,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             </div>
             <nav aria-label="More from Seylo">
               <h2 className="text-xs font-semibold uppercase tracking-wider text-white/45">More from Seylo</h2>
-              <ul className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <ul className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {SEYLO.map((p) => (
                   <li key={p.href}>
                     <a
