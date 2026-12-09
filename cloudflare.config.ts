@@ -12,7 +12,7 @@ export default defineConfig({
     assets: {
       htmlHandling: "none",
       notFoundHandling: "none",
-      runWorkerFirst: ["/*", "!/_next/static/*", "!/*/_next/static/*", "!/fonts/*", "!/seylo/*", "!/favicon.ico", "!/og.png", "!/apple-touch-icon.png", "!/icon-*.png"],
+      runWorkerFirst: ["/*", "!/_next/static/*", "!/*/_next/static/*", "!/fonts/*", "!/seylo/*", "!/favicon.ico", "!/og.png", "!/apple-touch-icon.png", "!/icon-*.png", "!/social/*"],
     },
     env: {
       ASSETS: bindings.assets(),
