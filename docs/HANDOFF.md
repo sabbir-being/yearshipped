@@ -103,7 +103,7 @@ www redirect.
   own designs. Review every combination at `/lab/cards?theme=ink` or
   `/lab/cards?size=portrait` (dev only, 404 in production).
 
-- **GitHub profile card (2026-12-10, built, NOT deployed yet).** `/card/<login>.svg`
+- **GitHub profile card (LIVE 2026-12-10, e4e65fb).** Verified through GitHub: its markdown renderer keeps the `<picture>` theme switch and camo serves the SVG. `/card/<login>.svg`
   (`app/card/[login]/route.ts`, drawn by `lib/readmeCard.ts`), 495x215 like
   github-readme-stats so it sits next to those cards. `?theme=light`, `?y=2025`.
   Without `?y` it shows the current year, except in January, when it shows the
