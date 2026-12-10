@@ -32,8 +32,8 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const r = await lookup(login, year);
   if (!r.ok) return { title: "YearShipped", robots: { index: false } };
   const w = r.wrap;
-  const title = `${w.name ?? w.login}'s ${w.year} in code | YearShipped`;
-  const description = `${fmt(w.total)} contributions, a ${w.longestStreak.length}-day streak${w.languages[0] ? `, mostly ${w.languages[0].name}` : ""}. ${PERSONAS[w.persona].title}.`;
+  const title = `${w.name ?? w.login}'s GitHub Wrapped ${w.year} | YearShipped`;
+  const description = `GitHub Wrapped ${w.year} for @${w.login}: ${fmt(w.total)} contributions, a ${w.longestStreak.length}-day streak${w.languages[0] ? `, mostly ${w.languages[0].name}` : ""}. ${PERSONAS[w.persona].title}.`;
   const og = `/og/${w.login}?y=${w.year}&v=${Date.parse(w.generatedAt)}`;
   return {
     title,
