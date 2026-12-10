@@ -47,7 +47,7 @@ export default async function Home() {
         <div>
           <p className="mb-6 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3.5 py-1.5 text-sm font-medium text-white/70">
             <IconBolt size={16} className="text-lime-300" />
-            {year} is ready to look back on
+            Your GitHub Wrapped for {year} is ready
           </p>
           <h1 className="font-display text-5xl font-bold leading-[1.02] tracking-tight sm:text-6xl xl:text-[84px]">
             See everything

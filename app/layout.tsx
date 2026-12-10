@@ -11,27 +11,30 @@ const SEYLO = [
   { name: "DebutDeck", line: "A daily launch board for what makers build.", href: "https://debutdeck.com", logo: "/seylo/debutdeck.svg" },
 ];
 
+const YEAR = new Date().getUTCFullYear();
+const TITLE = `GitHub Wrapped ${YEAR}: your year in code | YearShipped`;
+
 export const metadata: Metadata = {
   metadataBase: new URL("https://yearshipped.com"),
-  title: "YearShipped: your GitHub year in review",
+  title: TITLE,
   description:
-    "Type any GitHub username and see the year in code: contributions, streaks, top languages and repos, as story cards, share images and a video with music. Free, no sign-in.",
+    `Your GitHub Wrapped for ${YEAR}. Type any GitHub username and see the year in code: contributions, streaks, top languages and repos, as story cards, share images and a video with music. Free, no sign-in.`,
   applicationName: "YearShipped",
-  keywords: ["GitHub year in review", "GitHub wrapped", "year in code", "GitHub stats", "contribution graph", "developer year in review"],
+  keywords: ["GitHub Wrapped", `GitHub Wrapped ${YEAR}`, "GitHub year in review", "year in code", "GitHub stats", "contribution graph", "developer year in review"],
   authors: [{ name: "Seylo", url: "https://seylo.chat" }],
   publisher: "Seylo",
   openGraph: {
     siteName: "YearShipped",
     type: "website",
     url: "/",
-    title: "YearShipped: your GitHub year in review",
-    description: "Your year in code from any GitHub username: story cards, share images and a video with music.",
+    title: TITLE,
+    description: `GitHub Wrapped for ${YEAR}: your year in code from any GitHub username, as story cards, share images and a video with music.`,
     images: [{ url: "/og.png", width: 1200, height: 630, alt: "YearShipped: see everything you shipped." }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "YearShipped: your GitHub year in review",
-    description: "Your year in code from any GitHub username: story cards, share images and a video with music.",
+    title: TITLE,
+    description: `GitHub Wrapped for ${YEAR}: your year in code from any GitHub username, as story cards, share images and a video with music.`,
     images: ["/og.png"],
   },
   icons: {
