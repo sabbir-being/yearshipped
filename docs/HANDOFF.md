@@ -15,7 +15,7 @@ Resources: domain on Cloudflare Registrar; D1 `yearshipped`
 (d163d1fc-7b84-464b-a7cc-ae9bf981d875, ENAM); R2 `yearshipped-shares` (ENAM);
 Worker secret `GITHUB_TOKEN` = a classic GitHub token with NO scopes (Sabbir's,
 also in gitignored `.secrets.production` and `.env`). Repo
-`sabbir-being/yearshipped` (private, `main`), variable `CLOUDFLARE_ACCOUNT_ID` set.
+`sabbir-being/yearshipped` (PUBLIC since 2026-12-10, MIT, `main`), variable `CLOUDFLARE_ACCOUNT_ID` set.
 
 Still open:
 
