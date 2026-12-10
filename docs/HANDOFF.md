@@ -155,6 +155,13 @@ www redirect.
 
 ## Gotchas found while building
 
+- **The Workers clock reads 0 (1970) at module load (hit 2026-12-10).** A year
+  computed at the top level of `app/layout.tsx` put "GitHub Wrapped 1970" in the
+  live home title for about 5 minutes. `new Date()` is only real inside a
+  request, so anything date-based goes in a function (`generateMetadata`, a
+  route handler, a component), never at module scope. The local dev server did
+  not show it.
+
 - `/robots.txt`, `/sitemap.xml`, `/favicon.ico` used to fall through to the
   `[login]` route and return an HTML page with status 200. Metadata routes take
   priority now, and `[login]` calls `notFound()` for anything that can't be a
