@@ -11,10 +11,12 @@ const SEYLO = [
   { name: "DebutDeck", line: "A daily launch board for what makers build.", href: "https://debutdeck.com", logo: "/seylo/debutdeck.svg" },
 ];
 
-const YEAR = new Date().getUTCFullYear();
-const TITLE = `GitHub Wrapped ${YEAR}: your year in code | YearShipped`;
-
-export const metadata: Metadata = {
+// Built per request: on Workers the clock reads 0 (1970) at module load, so a
+// year computed at the top level of this file would say "GitHub Wrapped 1970".
+export function generateMetadata(): Metadata {
+  const YEAR = new Date().getUTCFullYear();
+  const TITLE = `GitHub Wrapped ${YEAR}: your year in code | YearShipped`;
+  return {
   metadataBase: new URL("https://yearshipped.com"),
   title: TITLE,
   description:
@@ -45,7 +47,8 @@ export const metadata: Metadata = {
     ],
     apple: "/apple-touch-icon.png",
   },
-};
+  };
+}
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
