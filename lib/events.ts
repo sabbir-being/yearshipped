@@ -15,6 +15,8 @@ export const EVENTS = [
   "link_copied",
   "share_x",
   "share_linkedin",
+  "readme_copied", // the GitHub profile card snippet was copied
+  "card_served", // a profile card SVG was served (server side; mostly GitHub's image proxy)
 ] as const;
 export type EventName = (typeof EVENTS)[number];
 

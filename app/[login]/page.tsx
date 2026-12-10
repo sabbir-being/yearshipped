@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 import { PersonaBadge } from "@/components/Badge";
 import Heatmap from "@/components/Heatmap";
+import ReadmeEmbed from "@/components/ReadmeEmbed";
 import ShareActions from "@/components/ShareActions";
 import StoryPlayer from "@/components/StoryPlayer";
 import UsernameForm from "@/components/UsernameForm";
@@ -203,6 +204,11 @@ export default async function YearPage({ params, searchParams }: Props) {
             <section className="rounded-3xl border border-white/10 bg-white/[0.03] p-6">
               <h2 className="mb-4 font-display text-xl font-bold">Share your year</h2>
               <ShareActions wrap={w} avatarSrc={avatarSrc} pageUrl={pageUrl} />
+            </section>
+
+            <section className="rounded-3xl border border-white/10 bg-white/[0.03] p-6">
+              <h2 className="mb-4 font-display text-xl font-bold">Put it on your GitHub profile</h2>
+              <ReadmeEmbed login={w.login} />
             </section>
           </div>
 

@@ -11,7 +11,7 @@ export async function POST(req: Request) {
     return new Response(null, { status: 400 });
   }
   const name = body.n as EventName;
-  if (!EVENTS.includes(name) || name === "lookup" || name === "lookup_new") return new Response(null, { status: 400 });
+  if (!EVENTS.includes(name) || name === "lookup" || name === "lookup_new" || name === "card_served") return new Response(null, { status: 400 });
   const detail = body.d && DETAIL.test(body.d) ? body.d : undefined;
   await countEvent(name, detail);
   return new Response(null, { status: 204 });

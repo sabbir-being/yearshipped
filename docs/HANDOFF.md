@@ -103,6 +103,23 @@ www redirect.
   own designs. Review every combination at `/lab/cards?theme=ink` or
   `/lab/cards?size=portrait` (dev only, 404 in production).
 
+- **GitHub profile card (2026-12-10, built, NOT deployed yet).** `/card/<login>.svg`
+  (`app/card/[login]/route.ts`, drawn by `lib/readmeCard.ts`), 495x215 like
+  github-readme-stats so it sits next to those cards. `?theme=light`, `?y=2025`.
+  Without `?y` it shows the current year, except in January, when it shows the
+  year that just ended. The profile page has a "Put it on your GitHub profile"
+  section (`components/ReadmeEmbed.tsx`) with a `<picture>` snippet that
+  follows the viewer's GitHub theme. Why: every profile that embeds it shows a
+  link back to us, and the card qualifies YearShipped for the Tools section of
+  abhisheknaiidu/awesome-github-profile-readme (about 32k stars).
+  Rules that matter: GitHub serves README images through its camo proxy inside
+  `<img>`, so the SVG uses system fonts and no external images. Errors return
+  200 with a message card (a 404 shows as a broken image). The rate limit is
+  keyed `card:<login>`, not by IP, because camo fetches from a few shared IPs.
+  The only animation is a grid shimmer from opacity 0.3: a fade from 0 left
+  cards blank in renderers that snapshot the first frame (seen in headless
+  Chrome). Events: `card_served` (server), `readme_copied` (browser).
+
 - **Storage cleanup (2026-12-08):** R2 `yearshipped-shares` has a lifecycle
   rule deleting `og/` objects 30 days after creation, next to Cloudflare's
   default 7-day multipart-abort rule. `cf r2 buckets lifecycle replace`
